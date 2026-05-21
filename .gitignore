@@ -1,2 +1,14 @@
 ## Claude
 .claude/
+
+## .NET build artifacts
+bin/
+obj/
+*.user
+*.suo
+.vs/
+*.nupkg
+project.nuget.cache
+
+## Runtime output (created at run time)
+output/
