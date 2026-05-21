@@ -1,0 +1,13 @@
+namespace Bundler.Models;
+
+record EmailPayload(
+    Guid BundleId,
+    Guid RunId,
+    Guid UserId,
+    string ItemType,
+    DateOnly Date,
+    string Subject,
+    IReadOnlyList<RenderedItem> Items,
+    string ReadyReason,
+    DateTimeOffset GeneratedAtUtc
+);
