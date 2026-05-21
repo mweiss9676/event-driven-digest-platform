@@ -11,4 +11,4 @@ obj/
 project.nuget.cache
 
 ## Runtime output (created at run time)
-output/
+/output/
