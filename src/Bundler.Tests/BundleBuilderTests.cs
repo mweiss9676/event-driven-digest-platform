@@ -114,4 +114,89 @@ public class BundleBuilderTests
         Assert.Contains(DateOnly.FromDateTime(day1.UtcDateTime), keys);
         Assert.Contains(DateOnly.FromDateTime(day2.UtcDateTime), keys);
     }
+
+    [Fact]
+    public void Bundle_IsReady_AsFull_WhenFullAndAgeExpired()
+    {
+        // 5 items that are also age-expired — Full should take precedence over AgeExpired.
+        var userId = Guid.NewGuid();
+        var items = Enumerable.Range(0, 5)
+            .Select(i => MakeNotification(userId, "Article", ExpiredTime, ExpiredTime.AddMinutes(-i), i))
+            .ToList();
+
+        var result = BundleBuilder.Build(items, Clock, MaxSize, AgeThreshold);
+
+        var bundle = Assert.Single(result.Ready);
+        Assert.Equal(ReadyReason.Full, bundle.Reason);
+    }
+
+    [Fact]
+    public void Bundle_GroupsByItemType()
+    {
+        // Same user, same day — Article and Video notifications should produce two separate bundles.
+        var userId = Guid.NewGuid();
+        var items = new List<ValidatedNotification>
+        {
+            MakeNotification(userId, "Article", ExpiredTime, ExpiredTime),
+            MakeNotification(userId, "Video",   ExpiredTime, ExpiredTime),
+        };
+
+        var result = BundleBuilder.Build(items, Clock, MaxSize, AgeThreshold);
+
+        Assert.Equal(2, result.Ready.Count);
+        var types = result.Ready.Select(b => b.Key.ItemType).ToHashSet();
+        Assert.Contains("Article", types);
+        Assert.Contains("Video", types);
+    }
+
+    [Fact]
+    public void Bundle_Trim_UsePublishedAt_NotCreatedAt()
+    {
+        // The "decoy" item has the newest created_at but the oldest published_at.
+        // Trim must sort by published_at desc — so the decoy is dropped, not kept.
+        var userId = Guid.NewGuid();
+        var oldPublished = ExpiredTime.AddDays(-5);
+        var decoy = MakeNotification(userId, "Article",
+            createdAt:   RecentTime,        // newest created_at — would survive a created_at sort
+            publishedAt: oldPublished,      // oldest published_at — should be trimmed
+            seq: 99);
+
+        var others = Enumerable.Range(0, 5)
+            .Select(i => MakeNotification(userId, "Article",
+                createdAt:   ExpiredTime,
+                publishedAt: ExpiredTime.AddMinutes(i), // all newer than decoy's published_at
+                seq: i))
+            .ToList();
+
+        var result = BundleBuilder.Build(others.Append(decoy).ToList(), Clock, MaxSize, AgeThreshold);
+
+        var bundle = Assert.Single(result.Ready);
+        Assert.Equal(5, bundle.Items.Count);
+        Assert.DoesNotContain(bundle.Items, vn => vn.Content.Title == "Title 99");
+    }
+
+    [Fact]
+    public void Bundle_IsReady_AgeExpired_WithSingleItem()
+    {
+        var userId = Guid.NewGuid();
+        var items = new List<ValidatedNotification>
+        {
+            MakeNotification(userId, "Ranking", ExpiredTime, ExpiredTime),
+        };
+
+        var result = BundleBuilder.Build(items, Clock, MaxSize, AgeThreshold);
+
+        var bundle = Assert.Single(result.Ready);
+        Assert.Equal(ReadyReason.AgeExpired, bundle.Reason);
+        Assert.Single(bundle.Items);
+    }
+
+    [Fact]
+    public void Bundle_ReturnsEmpty_WhenInputIsEmpty()
+    {
+        var result = BundleBuilder.Build([], Clock, MaxSize, AgeThreshold);
+
+        Assert.Empty(result.Ready);
+        Assert.Empty(result.Pending);
+    }
 }
