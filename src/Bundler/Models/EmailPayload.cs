@@ -7,6 +7,7 @@ record EmailPayload(
     string ItemType,
     DateOnly Date,
     string Subject,
+    IReadOnlyList<string> BodyLines,
     IReadOnlyList<RenderedItem> Items,
     string ReadyReason,
     DateTimeOffset GeneratedAtUtc

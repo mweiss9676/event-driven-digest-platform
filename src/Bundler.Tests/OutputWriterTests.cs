@@ -24,6 +24,7 @@ public class OutputWriterTests
             ItemType:      "Article",
             Date:          new DateOnly(2026, 5, 12),
             Subject:       "3 new articles for your teams",
+            BodyLines:     new[] { "Read: Title 1 — https://example.com/1" },
             Items:         new[] { new RenderedItem("Title 1", "https://example.com/1", DateTimeOffset.UtcNow) },
             ReadyReason:   "Full",
             GeneratedAtUtc: DateTimeOffset.UtcNow);

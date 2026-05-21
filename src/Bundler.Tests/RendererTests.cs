@@ -79,6 +79,27 @@ public class RendererTests
         Assert.Equal("https://example.com/0", payload.Items[0].Url);
     }
 
+    // --- Body line rendering (per-type format) ---
+
+    [Theory]
+    [InlineData("Article",      "Read: Title 0 — https://example.com/0")]
+    [InlineData("Video",        "Watch: Title 0 — https://example.com/0")]
+    [InlineData("Photogallery", "View: Title 0 — https://example.com/0")]
+    [InlineData("Ranking",      "Rankings: Title 0 — https://example.com/0")]
+    public void Renderer_BodyLine_HasTypeSpecificPrefix(string itemType, string expectedBodyLine)
+    {
+        var payload = RendererFactory.GetRenderer(itemType).Render(MakeBundle(itemType, 1), RunId);
+        Assert.Single(payload.BodyLines);
+        Assert.Equal(expectedBodyLine, payload.BodyLines[0]);
+    }
+
+    [Fact]
+    public void Render_BodyLines_CountMatchesItemCount()
+    {
+        var payload = RendererFactory.GetRenderer("Article").Render(MakeBundle("Article", 3), RunId);
+        Assert.Equal(3, payload.BodyLines.Count);
+    }
+
     // --- RendererFactory ---
 
     [Theory]
